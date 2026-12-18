@@ -1,0 +1,25 @@
+# SKU Demand Forecasting for Store Replenishment
+
+Daily item-store demand forecasts on the M5 (Walmart) dataset, turned into a reorder policy that shows the stockout vs excess-stock trade-off at different service levels.
+
+> Headline results will appear here once Milestone 5 is complete. Every number will come from code that ran.
+
+## Status
+
+| Milestone | State |
+| --- | --- |
+| 1. Data ready | Done: 46.8M item-days, 5.0% flagged as probable stockouts |
+| 2. EDA | Not started |
+| 3. Point model beats baselines | Not started |
+| 4. Quantiles calibrated | Not started |
+| 5. Simulation and write-up | Not started |
+
+## How to run
+
+1. Download the data from [Kaggle M5](https://www.kaggle.com/competitions/m5-forecasting-accuracy/data). Accept the rules first. Unzip `sales_train_evaluation.csv`, `calendar.csv` and `sell_prices.csv` into `data/raw/`.
+2. Install: `python -m venv .venv`, activate it, then `pip install -e .[dev]`.
+3. Run: `make data` (or `python -m forecast data`). Add `--sample` (`make data ARGS=--sample`) to run on one store and one category.
+
+Tests: `pytest`.
+
+All settings live in `configs/config.yaml`.

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sku-demand-forecasting"
+version = "0.1.0"
+description = "Daily SKU demand forecasting and replenishment simulation on the M5 (Walmart) dataset."
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "pandas==2.2.3",
+    "pyarrow==18.1.0",
+    "numpy==2.1.3",
+    "lightgbm==4.5.0",
+    "matplotlib==3.9.2",
+    "statsmodels==0.14.4",
+    "pyyaml==6.0.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.3",
+    "ipykernel==6.29.5",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

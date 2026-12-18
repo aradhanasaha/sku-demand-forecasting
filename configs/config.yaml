@@ -1,0 +1,45 @@
+# All project settings live here. Code reads this file; nothing is hard-coded.
+
+seed: 42
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  long_parquet: data/processed/long.parquet
+  outputs_dir: outputs
+  reports_dir: reports
+
+raw_files:
+  sales: sales_train_evaluation.csv
+  calendar: calendar.csv
+  prices: sell_prices.csv
+
+# Rolling-origin backtest: train up to and including the cutoff day, forecast the next `horizon` days.
+backtest:
+  cutoffs: [1857, 1885, 1913]
+  horizon: 28
+
+# Probable out-of-stock rule (censored demand).
+# A run of >= min_run_days zero-sales days is flagged when the series sold
+# at least min_recent_mean units/day on average over the recent_window days
+# immediately before the run started.
+stockout:
+  min_run_days: 7
+  min_recent_mean: 1.0
+  recent_window: 28
+
+features:
+  lags: [28, 35, 42, 49, 56]
+  rolling_windows: [7, 28, 56]
+  rolling_shift: 28
+
+quantiles: [0.5, 0.8, 0.9, 0.95]
+
+simulation:
+  lead_time_days: 2
+  service_levels: [0.5, 0.8, 0.9, 0.95]
+
+# --sample runs the whole pipeline on one store and one category for fast iteration.
+sample:
+  store_id: CA_1
+  cat_id: FOODS
