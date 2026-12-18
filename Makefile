@@ -3,10 +3,13 @@
 PY ?= python
 ARGS ?=
 
-.PHONY: data train simulate test
+.PHONY: data eda train simulate test
 
 data:
 	$(PY) -m forecast data $(ARGS)
+
+eda:
+	$(PY) -m forecast eda $(ARGS)
 
 train:
 	$(PY) -m forecast train $(ARGS)

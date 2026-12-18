@@ -10,7 +10,7 @@ from forecast.config import load_config
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="forecast", description=__doc__)
-    parser.add_argument("step", choices=["data", "train", "simulate"])
+    parser.add_argument("step", choices=["data", "eda", "train", "simulate"])
     parser.add_argument(
         "--sample",
         action="store_true",
@@ -25,6 +25,10 @@ def main(argv: list[str] | None = None) -> int:
         from forecast.data import build_long
 
         build_long(cfg, sample=args.sample)
+    elif args.step == "eda":
+        from forecast.eda import run_eda
+
+        run_eda(cfg, sample=args.sample)
     else:
         print(f"Step '{args.step}' is built in a later milestone.", file=sys.stderr)
         return 1

@@ -46,6 +46,15 @@ class Stockout:
 
 
 @dataclass(frozen=True)
+class Eda:
+    adi_threshold: float
+    cv2_threshold: float
+    event_window_weeks: int
+    fe_iterations: int
+    short_run_max_days: int
+
+
+@dataclass(frozen=True)
 class Features:
     lags: list[int]
     rolling_windows: list[int]
@@ -71,6 +80,7 @@ class Config:
     raw_files: RawFiles
     backtest: Backtest
     stockout: Stockout
+    eda: Eda
     features: Features
     quantiles: list[float]
     simulation: Simulation
@@ -96,6 +106,7 @@ def load_config(path: str | Path | None = None, root: Path | None = None) -> Con
         raw_files=RawFiles(**raw["raw_files"]),
         backtest=Backtest(**raw["backtest"]),
         stockout=Stockout(**raw["stockout"]),
+        eda=Eda(**raw["eda"]),
         features=Features(**raw["features"]),
         quantiles=list(raw["quantiles"]),
         simulation=Simulation(**raw["simulation"]),

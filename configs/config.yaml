@@ -28,6 +28,20 @@ stockout:
   min_recent_mean: 1.0
   recent_window: 28
 
+# Exploratory analysis (Milestone 2).
+eda:
+  # Syntetos-Boylan demand classes: ADI = average days between non-zero sales,
+  # CV2 = squared coefficient of variation of the non-zero sale sizes.
+  adi_threshold: 1.32
+  cv2_threshold: 0.49
+  # Event lift baseline: same weekday, this many weeks before and after, non-event days only.
+  event_window_weeks: 4
+  # Fixed-effect demeaning passes for the two-way elasticity regression.
+  fe_iterations: 10
+  # Flagged runs up to this length are treated as shelf stockouts; longer ones as
+  # likely delisting or assortment gaps (still excluded from training, but not counted as lost sales).
+  short_run_max_days: 28
+
 features:
   lags: [28, 35, 42, 49, 56]
   rolling_windows: [7, 28, 56]
