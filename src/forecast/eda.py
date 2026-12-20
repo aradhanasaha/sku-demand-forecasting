@@ -12,14 +12,12 @@ All outputs go to outputs/eda/ as Parquet plus a JSON of headline numbers.
 from __future__ import annotations
 
 import json
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
 from forecast.config import Config, Eda
-from forecast.data import output_path
+from forecast.data import list_stores, load_long_store, output_path
 
 CLASSES = ["smooth", "erratic", "intermittent", "lumpy"]
 
@@ -239,24 +237,6 @@ def oos_run_lengths(long: pd.DataFrame) -> pd.DataFrame:
 # --------------------------------------------------------------------------- #
 # Orchestration
 # --------------------------------------------------------------------------- #
-LONG_COLS = [
-    "id", "item_id", "dept_id", "cat_id", "store_id", "state_id", "d", "date", "wday", "month", "year",
-    "wm_yr_wk", "event_name_1", "event_type_1", "snap", "sell_price", "sales", "oos_flag",
-]
-
-
-def _stores(path: Path) -> list[str]:
-    return sorted(p.name.split("=", 1)[1] for p in path.glob("store_id=*"))
-
-
-def _load_store(path: Path, store: str) -> pd.DataFrame:
-    df = pd.read_parquet(path / f"store_id={store}")
-    df["store_id"] = pd.Categorical([store] * len(df))
-    for c in ["id", "item_id", "dept_id", "cat_id", "state_id"]:
-        df[c] = df[c].astype("category")
-    return df.sort_values(["id", "d"], kind="stable").reset_index(drop=True)[LONG_COLS]
-
-
 def run_eda(cfg: Config, sample: bool = False) -> dict:
     src = output_path(cfg, sample)
     if not src.exists():
@@ -265,8 +245,8 @@ def run_eda(cfg: Config, sample: bool = False) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     series, daily, weekly, runs = [], [], [], []
-    for store in _stores(src):
-        long = _load_store(src, store)
+    for store in list_stores(src):
+        long = load_long_store(src, store)
         series.append(series_demand_stats(long))
         daily.append(daily_by_state_cat(long))
         weekly.append(weekly_series(long))

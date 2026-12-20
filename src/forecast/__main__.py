@@ -29,6 +29,10 @@ def main(argv: list[str] | None = None) -> int:
         from forecast.eda import run_eda
 
         run_eda(cfg, sample=args.sample)
+    elif args.step == "train":
+        from forecast.backtest import run_backtest
+
+        run_backtest(cfg, sample=args.sample)
     else:
         print(f"Step '{args.step}' is built in a later milestone.", file=sys.stderr)
         return 1

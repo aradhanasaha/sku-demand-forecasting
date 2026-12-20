@@ -47,6 +47,35 @@ features:
   rolling_windows: [7, 28, 56]
   rolling_shift: 28
 
+# Point model (Milestone 3). Parameters are fixed up front, not tuned on any fold's test window.
+model:
+  # store = one LightGBM per store (10 models per fold), each across all items in that store.
+  # Fits a 16 GB laptop; top M5 solutions also trained per store. global = one model for all series.
+  scope: store
+  # Days of history (ending at the cutoff) used as training rows. Older rows add time, little signal.
+  train_window_days: 730
+  # Early stopping uses the last valid_days of the training window, then refits on the full window.
+  valid_days: 28
+  refit: true
+  num_boost_round: 2000
+  early_stopping_rounds: 100
+  # Also train a model that keeps flagged stockout days as zero demand, to measure the bias.
+  compare_keep_oos: true
+  lgb_params:
+    objective: tweedie
+    tweedie_variance_power: 1.1
+    metric: rmse
+    learning_rate: 0.05
+    num_leaves: 127
+    min_data_in_leaf: 100
+    feature_fraction: 0.8
+    bagging_fraction: 0.8
+    bagging_freq: 1
+    lambda_l2: 0.1
+    max_bin: 255
+    num_threads: 6  # speed only: using every logical core caused 10x stalls on a busy laptop
+    verbose: -1
+
 quantiles: [0.5, 0.8, 0.9, 0.95]
 
 simulation:

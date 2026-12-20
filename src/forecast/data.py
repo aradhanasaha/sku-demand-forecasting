@@ -302,3 +302,25 @@ def _report(stats: BuildStats, out_dir: Path, cfg: Config, sample: bool) -> None
     name = "data_summary_sample.json" if sample else "data_summary.json"
     with open(cfg.paths.outputs_dir / name, "w", encoding="utf-8") as f:
         json.dump(stats.__dict__, f, indent=2)
+
+
+# --------------------------------------------------------------------------- #
+# Reading the processed table back
+# --------------------------------------------------------------------------- #
+LONG_COLS = [
+    "id", "item_id", "dept_id", "cat_id", "store_id", "state_id", "d", "date", "wday", "month", "year",
+    "wm_yr_wk", "event_name_1", "event_type_1", "snap", "sell_price", "sales", "oos_flag",
+]
+
+
+def list_stores(path: Path) -> list[str]:
+    return sorted(p.name.split("=", 1)[1] for p in path.glob("store_id=*"))
+
+
+def load_long_store(path: Path, store: str) -> pd.DataFrame:
+    """One store's rows from the partitioned Parquet, ordered by series then day."""
+    df = pd.read_parquet(path / f"store_id={store}")
+    df["store_id"] = pd.Categorical([store] * len(df))
+    for c in ["id", "item_id", "dept_id", "cat_id", "state_id"]:
+        df[c] = df[c].astype("category")
+    return df.sort_values(["id", "d"], kind="stable").reset_index(drop=True)[LONG_COLS]

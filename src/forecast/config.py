@@ -62,6 +62,18 @@ class Features:
 
 
 @dataclass(frozen=True)
+class Model:
+    scope: str
+    train_window_days: int
+    valid_days: int
+    refit: bool
+    num_boost_round: int
+    early_stopping_rounds: int
+    compare_keep_oos: bool
+    lgb_params: dict[str, Any]
+
+
+@dataclass(frozen=True)
 class Simulation:
     lead_time_days: int
     service_levels: list[float]
@@ -82,6 +94,7 @@ class Config:
     stockout: Stockout
     eda: Eda
     features: Features
+    model: Model
     quantiles: list[float]
     simulation: Simulation
     sample: Sample
@@ -108,6 +121,7 @@ def load_config(path: str | Path | None = None, root: Path | None = None) -> Con
         stockout=Stockout(**raw["stockout"]),
         eda=Eda(**raw["eda"]),
         features=Features(**raw["features"]),
+        model=Model(**raw["model"]),
         quantiles=list(raw["quantiles"]),
         simulation=Simulation(**raw["simulation"]),
         sample=Sample(**raw["sample"]),
