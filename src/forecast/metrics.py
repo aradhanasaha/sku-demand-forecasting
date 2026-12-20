@@ -138,3 +138,14 @@ def weighted_rmsse_by(series: pd.DataFrame, key: pd.Series, models: list[str]) -
         ok = df[col].notna()
         out[m] = df[ok].groupby("_key").apply(lambda x: np.average(x[col], weights=x["weight"]) if x["weight"].sum() > 0 else np.nan)
     return pd.DataFrame(out)
+
+
+def pinball(actual: np.ndarray, q: np.ndarray, alpha: float) -> float:
+    """Mean pinball loss in units. Each unit of under-forecast costs alpha, each unit over costs 1 - alpha."""
+    e = np.asarray(actual, np.float64) - np.asarray(q, np.float64)
+    return float(np.mean(np.maximum(alpha * e, (alpha - 1) * e)))
+
+
+def calibration(actual: np.ndarray, q: np.ndarray) -> tuple[float, float]:
+    """Share of days with sales strictly below, and at or below, the forecast quantile."""
+    return float(np.mean(actual < q)), float(np.mean(actual <= q))

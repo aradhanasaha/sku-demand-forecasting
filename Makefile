@@ -3,7 +3,7 @@
 PY ?= python
 ARGS ?=
 
-.PHONY: data eda train simulate test
+.PHONY: data eda train quantiles simulate test
 
 data:
 	$(PY) -m forecast data $(ARGS)
@@ -13,6 +13,9 @@ eda:
 
 train:
 	$(PY) -m forecast train $(ARGS)
+
+quantiles:
+	$(PY) -m forecast quantiles $(ARGS)
 
 simulate:
 	$(PY) -m forecast simulate $(ARGS)

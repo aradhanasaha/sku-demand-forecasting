@@ -96,6 +96,7 @@ class Config:
     features: Features
     model: Model
     quantiles: list[float]
+    baseline_error_origins: int
     simulation: Simulation
     sample: Sample
 
@@ -123,6 +124,7 @@ def load_config(path: str | Path | None = None, root: Path | None = None) -> Con
         features=Features(**raw["features"]),
         model=Model(**raw["model"]),
         quantiles=list(raw["quantiles"]),
+        baseline_error_origins=int(raw["baseline_error_origins"]),
         simulation=Simulation(**raw["simulation"]),
         sample=Sample(**raw["sample"]),
     )

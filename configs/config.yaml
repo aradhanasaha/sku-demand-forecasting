@@ -76,7 +76,10 @@ model:
     num_threads: 6  # speed only: using every logical core caused 10x stalls on a busy laptop
     verbose: -1
 
+# Quantile models (Milestone 4) reuse the `model` settings with the quantile loss.
 quantiles: [0.5, 0.8, 0.9, 0.95]
+# Baseline quantiles use each series' own errors over this many 28-day blocks before the cutoff (168 days).
+baseline_error_origins: 6
 
 simulation:
   lead_time_days: 2

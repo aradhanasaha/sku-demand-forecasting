@@ -10,7 +10,7 @@ from forecast.config import load_config
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="forecast", description=__doc__)
-    parser.add_argument("step", choices=["data", "eda", "train", "simulate"])
+    parser.add_argument("step", choices=["data", "eda", "train", "quantiles", "simulate"])
     parser.add_argument(
         "--sample",
         action="store_true",
@@ -33,6 +33,10 @@ def main(argv: list[str] | None = None) -> int:
         from forecast.backtest import run_backtest
 
         run_backtest(cfg, sample=args.sample)
+    elif args.step == "quantiles":
+        from forecast.quantiles import run_quantiles
+
+        run_quantiles(cfg, sample=args.sample)
     else:
         print(f"Step '{args.step}' is built in a later milestone.", file=sys.stderr)
         return 1
