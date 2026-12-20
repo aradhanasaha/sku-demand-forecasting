@@ -10,7 +10,7 @@ Daily item-store demand forecasts on the M5 (Walmart) dataset, turned into a reo
 | --- | --- |
 | 1. Data ready | Done: 46.8M item-days, 5.0% flagged as probable stockouts |
 | 2. EDA | Done: 69% of series intermittent, FOODS +18% on SNAP days |
-| 3. Point model beats baselines | Not started |
+| 3. Point model beats baselines | Done: WRMSSE 0.602, 32.7% below seasonal naive, better than both baselines in all 3 folds |
 | 4. Quantiles calibrated | Not started |
 | 5. Simulation and write-up | Not started |
 
@@ -21,6 +21,8 @@ Daily item-store demand forecasts on the M5 (Walmart) dataset, turned into a reo
 3. Run: `make data` (or `python -m forecast data`). Add `--sample` (`make data ARGS=--sample`) to run on one store and one category.
 
 Then `make eda` (or `python -m forecast eda`) builds the EDA tables that `notebooks/01_eda.ipynb` reads.
+
+Then `make train` (or `python -m forecast train`) runs the 3-fold backtest. The full run takes about 3 hours on a 16 GB laptop. If it is interrupted, run it again and it resumes from the last finished store.
 
 Tests: `pytest`.
 
