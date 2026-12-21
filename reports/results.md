@@ -127,3 +127,56 @@ The model helps most on smooth sellers and least on intermittent ones. LightGBM 
 - Prices and events in the forecast window are treated as known, since a retailer sets them in advance.
 - Scores are measured on recorded sales, not true demand. Days when an item was probably off the shelf count as zero.
 - The three 28-day windows run from 29 February to 22 May 2016, so they do not test the holiday season.
+
+## Milestone 4: Quantiles calibrated
+
+Built with `python -m forecast quantiles`: 4 quantile models per store and fold, 120 models in all, peak memory 3.1 GB. The run took about 5 hours of computing. It took longer on the clock because the laptop went to sleep twice; checkpoints let it resume where it stopped. Tables are in `outputs/quantiles/`.
+
+A quantile forecast answers a stocking question. P90 is the level that daily sales should stay at or below on 90% of days. Planners pick the level that matches the service they want.
+
+**P80, P90 and P95 are calibrated within 1 point. P50 misses the 3-point target: sales are at or below it on 64.9% of days, not 50%.**
+
+| Level | Days at or below the forecast | Days strictly below | Within 3 points? | Folds 1 / 2 / 3 (at or below) |
+| --- | --- | --- | --- | --- |
+| P50 | 64.9% | 39.7% | No | 66.1% / 65.2% / 63.4% |
+| P80 | 80.7% | 79.1% | Yes | 81.4% / 81.1% / 79.7% |
+| P90 | 89.0% | 88.9% | Yes | 89.4% / 89.3% / 88.3% |
+| P95 | 94.2% | 94.2% | Yes | 94.3% / 94.4% / 94.0% |
+
+**Why P50 misses.** Sales are whole units and 56% of item-days sell nothing. For an item that sells nothing on 70% of days, the honest median is 0, and sales are at or below 0 on 70% of days. No number can split such an item's days 50/50. For count data, a correct quantile has its level between the "strictly below" share and the "at or below" share. For P50, 50% sits inside that range (39.7% to 64.9%), so the miss comes from whole-unit sales, not a biased model. The target is still missed, and it is reported as missed. For replenishment this matters little: orders are set at P80 and above, where calibration holds.
+
+**Pinball loss: LightGBM beats both baselines at every level in every fold.** Pinball loss is the average shortfall or excess in units, with shortfalls costed at the quantile level. Lower is better.
+
+| Level | Seasonal naive | 28-day average | LightGBM | LightGBM vs 28-day average |
+| --- | --- | --- | --- | --- |
+| P50 | 0.616 | 0.502 | 0.486 | -3.3% |
+| P80 | 0.516 | 0.464 | 0.444 | -4.1% |
+| P90 | 0.360 | 0.335 | 0.317 | -5.3% |
+| P95 | 0.233 | 0.221 | 0.208 | -6.2% |
+
+The baseline ranges are already decent: a 28-day average plus each item's own past errors. LightGBM's lead is small at the median and grows toward P95. That matches Milestone 3: at item-store level the model knows only a little more than a recent average, but it describes the spread better.
+
+**By category** (mean of 3 folds)
+
+| Category | P50 at or below | P80 | P90 | P95 | P90 pinball vs 28-day average |
+| --- | --- | --- | --- | --- | --- |
+| FOODS | 59.4% | 79.5% | 88.7% | 94.0% | -6.3% |
+| HOUSEHOLD | 68.0% | 81.4% | 89.2% | 94.4% | -4.5% |
+| HOBBIES | 73.0% | 82.5% | 89.3% | 94.4% | -2.5% |
+
+All three categories are within 1.5 points at P80 to P95. FOODS sits slightly low, so its P90 covers 88.7% of days, not 90%.
+
+**By demand class**, smooth sellers gain most: P95 pinball is 12.0% below the 28-day average. Erratic items are the one case where LightGBM loses, by 0.7% at P50. They are in the median model's weakest spot: big, irregular orders. It still wins at P80 to P95.
+
+**With likely stockout days left out.** Stockout days in the test window count as zero sales, which flatters coverage. Leaving them out lowers coverage by 0.1 to 1.0 points, for example P90 from 89.0% to 88.7% and FOODS P90 from 88.7% to 88.3%. The conclusions do not change. This test is lenient in the other direction too: flagged days are always zero, so dropping them removes only easy days.
+
+**Decisions**
+
+- One LightGBM per quantile with the quantile loss. Same features, training window, stockout rule and early stopping as the point model. Nothing was tuned on a test window.
+- Crossing: before sorting, 6.0% to 6.9% of item-days had a lower level above a higher one, for example P90 above P95. The four values are sorted per item-day. Sorting never raises total pinball loss.
+- Baseline ranges: each baseline is replayed on the six 28-day blocks before the cutoff (168 days). Its errors give each series its own spread, added to the baseline forecast. Only data up to the cutoff is used.
+
+**Caveats**
+
+- One model, P50 for WI_2 in fold 3, stopped at the 2,000-tree cap. It might have scored slightly better with more trees. The cap was not raised, because settings were fixed before the run.
+- Coverage is measured on recorded sales. Where an item was off the shelf, true demand was higher, so real coverage of demand is a little lower than shown.
