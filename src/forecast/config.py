@@ -77,6 +77,9 @@ class Model:
 class Simulation:
     lead_time_days: int
     service_levels: list[float]
+    start_stock_level: float
+    models: list[str]
+    baseline_model: str
 
 
 @dataclass(frozen=True)

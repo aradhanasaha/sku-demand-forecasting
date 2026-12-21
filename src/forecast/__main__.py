@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import sys
 
 from forecast.config import load_config
 
@@ -38,8 +37,9 @@ def main(argv: list[str] | None = None) -> int:
 
         run_quantiles(cfg, sample=args.sample)
     else:
-        print(f"Step '{args.step}' is built in a later milestone.", file=sys.stderr)
-        return 1
+        from forecast.simulate import run_simulation
+
+        run_simulation(cfg, sample=args.sample)
     return 0
 
 

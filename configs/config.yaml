@@ -81,9 +81,14 @@ quantiles: [0.5, 0.8, 0.9, 0.95]
 # Baseline quantiles use each series' own errors over this many 28-day blocks before the cutoff (168 days).
 baseline_error_origins: 6
 
+# Replenishment simulation (Milestone 5): daily review, order up to the summed quantile over
+# lead_time_days + 1 days, lost sales. Each service level must be one of `quantiles`.
 simulation:
   lead_time_days: 2
   service_levels: [0.5, 0.8, 0.9, 0.95]
+  start_stock_level: 0.5        # opening stock = this quantile summed over lead_time_days + 1 days
+  models: [lgb, ma28, snaive]   # quantile sets to simulate (from Milestone 4)
+  baseline_model: ma28          # stock needed for the same fill rate is compared against this one
 
 # --sample runs the whole pipeline on one store and one category for fast iteration.
 sample:

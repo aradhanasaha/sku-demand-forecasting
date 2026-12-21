@@ -180,3 +180,67 @@ All three categories are within 1.5 points at P80 to P95. FOODS sits slightly lo
 
 - One model, P50 for WI_2 in fold 3, stopped at the 2,000-tree cap. It might have scored slightly better with more trees. The cap was not raised, because settings were fixed before the run.
 - Coverage is measured on recorded sales. Where an item was off the shelf, true demand was higher, so real coverage of demand is a little lower than shown.
+
+## Milestone 5: Replenishment simulation and recommendation
+
+Built with `python -m forecast simulate` (23 s). Tables are in `outputs/simulation/`. Charts are in `notebooks/02_results.ipynb`.
+
+**How the simulation works.** Each of the 30,490 item-stores is run through the three 28-day test windows as a store would run it. Every morning, orders placed 2 days earlier arrive. The store orders up to the chosen quantile summed over the next 3 days (today plus the 2-day lead time), minus stock on hand and on order, in whole units. Customers buy what is on the shelf. Demand that finds an empty shelf is lost. Every policy opens with the same stock: the P50 forecast for the first 3 days.
+
+**Headline: with LightGBM P90 ordering, stores fill 95.3% of demand, run out on 2.5% of item-days and hold 4.1 days of cover. For the same fill rate, that is 13.3% less stock than the 28-day-average baseline needs.**
+
+**Result by service level** (LightGBM, all categories, 3 windows pooled)
+
+| Ordering level | Fill rate | Item-days with a stockout | Average stock per item | Days of cover |
+| --- | --- | --- | --- | --- |
+| P50 | 63.9% | 21.5% | 1.1 units | 0.8 |
+| P80 | 90.1% | 5.6% | 3.6 units | 2.6 |
+| P90 | 95.3% | 2.5% | 5.8 units | 4.1 |
+| P95 | 97.1% | 1.5% | 8.0 units | 5.7 |
+
+The P90 fill rate is 94.7% to 95.7% across the three windows, so the result is stable.
+
+**Ordering level is not the fill rate.** A P90 policy fills 95.3% of demand, not 90%. Two reasons. Summing three daily P90s gives more than the P90 of the 3-day total, because three bad days rarely come together. And fill rate counts units, while calibration counts days. Planners should pick the level by the fill rate it achieves, from the table above, not by its name.
+
+**Better forecasts mean less stock for the same service.** Stock needed to match LightGBM's fill rate, read off the baseline's curve:
+
+| Category | At LightGBM P80 fill rate | At LightGBM P90 fill rate |
+| --- | --- | --- |
+| FOODS | 15.1% less stock | 14.7% less stock |
+| HOUSEHOLD | 11.5% less stock | 10.2% less stock |
+| HOBBIES | 12.0% less stock | 11.2% less stock |
+| All | 13.9% less stock | 13.3% less stock |
+
+P50 and P95 are left out of this table: LightGBM's fill rate there falls outside the baseline's range, so there is nothing to compare against without guessing.
+
+![Fill rate vs stock](figures/results_3_fill_rate_vs_stock.png)
+
+**The trade-off by category** (LightGBM)
+
+| Category | P80 fill / cover | P90 fill / cover | P95 fill / cover | Cover per extra fill point, P80 to P90 | Cover per extra fill point, P90 to P95 |
+| --- | --- | --- | --- | --- | --- |
+| FOODS | 90.6% / 2.3 days | 95.4% / 3.7 days | 97.2% / 5.1 days | 0.28 days | 0.77 days |
+| HOUSEHOLD | 90.6% / 2.9 days | 95.7% / 4.6 days | 97.3% / 6.4 days | 0.34 days | 1.11 days |
+| HOBBIES | 84.9% / 3.4 days | 93.2% / 6.0 days | 95.9% / 8.8 days | 0.31 days | 1.06 days |
+
+**Recommendation**
+
+1. **Order at P90 in all three categories.** Moving from P80 to P90 adds about 5 fill-rate points (8 in HOBBIES) for about 0.3 days of cover per point. Moving from P90 to P95 adds less than 3 points and costs about 3 times as much stock per point. P90 is where the curve bends.
+2. **FOODS: the data does not support holding it leaner.** FOODS is the cheapest category to serve well, at 0.77 days of cover per extra point from P90 to P95, because it sells fast. A leaner FOODS policy would only make sense for spoilage cost, which this data does not contain. That is a business judgement: for fresh items that keep less than about 4 days, P80 (90.6% fill, 2.3 days of cover) is the alternative.
+3. **HOBBIES: P90 means 6 days of cover**, because the items sell slowly. If shelf space is tight, P80 gives 84.9% fill with 3.4 days.
+4. **Use the LightGBM quantiles, not the simple baseline.** At P90 the gain is 10% to 15% less stock for the same service, or about 1 fill point more for the same stock.
+
+**Caveats**
+
+- Demand is recorded sales. When the shelf was empty in the real data, true demand was higher, so all fill rates here are a little optimistic. The comparison between models is fair, since they face the same demand.
+- No costs are modelled: no holding cost, spoilage, order cost, pack sizes or shelf capacity. Stock is measured in units and days of cover only.
+- The lead time is a fixed 2 days with every order delivered in full. Late or short deliveries would push the right level up.
+- Each window is only 28 days, and every policy starts from the same P50 opening stock. Results in the first days depend on that start.
+- The test windows run from 29 February to 22 May 2016. The holiday season is not tested.
+
+## Resume bullets
+
+- Built daily demand forecasts for 30,490 Walmart item-stores (M5, 46.8M rows) with per-store LightGBM; cut the WRMSSE accuracy score by 32.7% against a seasonal naive baseline, beating both baselines in all 3 backtest folds.
+- Produced P50 to P95 quantile forecasts with P80, P90 and P95 calibrated within 1 point of target, and diagnosed why P50 cannot hit 50% on zero-heavy count data.
+- Simulated daily replenishment with a 2-day lead time: P90 ordering filled 95.3% of demand with 4.1 days of cover, needing 13.3% less stock than a moving-average policy at the same fill rate.
+- Detected probable stockout days (5.0% of item-days) and removed them from training. In the full backtest this improved accuracy in all 3 folds and turned a 5.5% under-forecast into a 2.7% over-forecast.
